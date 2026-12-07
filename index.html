@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2340">
+<title>開黑對講機</title>
+<style>
+  :root { --bg:#1b2340; --card:#26305a; --line:#3a4680; --text:#f3f5ff; --mute:#a7b0d8;
+          --accent:#ffb020; --green:#3ddc84; --red:#ff5a5f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .hidden { display:none !important; }
+  .screen { max-width:720px; margin:0 auto; padding:16px; padding-top:max(16px,env(safe-area-inset-top)); min-height:100%; }
+  h1 { font-size:28px; margin:12px 0 4px; }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:15px; color:var(--mute); margin:10px 0 6px; }
+  input { width:100%; font-size:20px; padding:12px 14px; border-radius:12px; border:2px solid var(--line);
+    background:#141a33; color:var(--text); outline:none; }
+  input:focus { border-color:var(--accent); }
+  button { font-size:18px; border:none; border-radius:12px; padding:12px 16px; cursor:pointer; color:#1b2340;
+    background:var(--accent); font-weight:700; }
+  button.secondary { background:#3a4680; color:var(--text); }
+  button.danger { background:var(--red); color:#fff; }
+  button:disabled { opacity:.5; }
+  .big { width:100%; font-size:22px; padding:16px; margin-top:16px; }
+  .err { color:var(--red); min-height:22px; margin-top:10px; }
+  .topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .roomcode { font-size:22px; font-weight:800; letter-spacing:1px; flex:1; }
+  .conn { font-size:13px; color:var(--mute); }
+  .members { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .member { background:#141a33; border:3px solid var(--line); border-radius:14px; padding:10px; text-align:center; transition:border-color .1s; }
+  .member.speaking { border-color:var(--green); box-shadow:0 0 12px rgba(61,220,132,.5); }
+  .avatar { width:48px; height:48px; border-radius:50%; margin:0 auto 6px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:800; color:#1b2340; }
+  .mname { font-weight:700; font-size:17px; word-break:break-all; }
+  .mstat { font-size:13px; color:var(--mute); margin-top:2px; }
+  .member button { font-size:13px; padding:6px 10px; margin-top:6px; }
+  .modes { display:flex; gap:8px; }
+  .modes button { flex:1; }
+  .modes button.on { background:var(--accent); color:#1b2340; }
+  .modes button:not(.on) { background:#3a4680; color:var(--text); }
+  #micBtn, #pttBtn { width:100%; margin-top:12px; font-size:24px; padding:22px; border-radius:18px; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #micBtn.off { background:var(--red); color:#fff; }
+  #micBtn.onair { background:var(--green); }
+  #pttBtn { background:#3a4680; color:var(--text); min-height:120px; }
+  #pttBtn.down { background:var(--green); color:#1b2340; transform:scale(.98); }
+  .chatlog { height:240px; overflow-y:auto; background:#141a33; border-radius:12px; padding:10px; font-size:17px; }
+  .msg { margin:4px 0; line-height:1.4; word-break:break-word; }
+  .msg b { color:var(--accent); }
+  .msg.me b { color:var(--green); }
+  .msg.sys { color:var(--mute); font-size:14px; }
+  .chatrow { display:flex; gap:8px; margin-top:10px; }
+  .chatrow input { flex:1; font-size:18px; }
+  .hint { color:var(--mute); font-size:14px; margin-top:8px; }
+  #unlock { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:10; box-shadow:0 4px 20px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+
+<!-- 進房畫面 -->
+<div id="joinScreen" class="screen">
+  <h1>🎮 開黑對講機</h1>
+  <p class="sub">輸入暱稱和房間代碼，就能和同學一起講話</p>
+  <div class="card">
+    <label for="nameInput">你的暱稱</label>
+    <input id="nameInput" maxlength="10" placeholder="例如：小明" autocomplete="off">
+    <label for="roomInput">房間代碼（大家要輸入一樣的）</label>
+    <input id="roomInput" maxlength="20" placeholder="例如：TIGER-42" autocomplete="off" autocapitalize="characters">
+    <button id="joinBtn" class="big">進入房間</button>
+    <div id="joinErr" class="err"></div>
+  </div>
+  <p class="hint">第一次進房時，瀏覽器會問能不能用麥克風，請按「允許」。<br>建議戴耳機，聲音比較清楚。</p>
+</div>
+
+<!-- 房間畫面 -->
+<div id="roomScreen" class="screen hidden">
+  <div class="topbar card">
+    <div class="roomcode">🏠 <span id="roomLabel"></span></div>
+    <button id="copyBtn" class="secondary">複製邀請連結</button>
+    <button id="leaveBtn" class="danger">離開</button>
+    <div class="conn" id="connLabel" style="width:100%">連線中…</div>
+  </div>
+
+  <div class="card">
+    <div class="members" id="members"></div>
+  </div>
+
+  <div class="card">
+    <div class="modes">
+      <button id="modeOpen" class="on">🎙️ 一直開麥</button>
+      <button id="modePtt">📻 按住說話</button>
+    </div>
+    <button id="micBtn" class="onair">🎙️ 麥克風開著（點一下靜音）</button>
+    <button id="pttBtn" class="hidden">按住這裡說話</button>
+    <div class="hint" id="pttHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="chatlog" id="chatlog"></div>
+    <div class="chatrow">
+      <input id="chatInput" maxlength="200" placeholder="打字聊天…" autocomplete="off">
+      <button id="sendBtn">送出</button>
+    </div>
+    <div class="hint">聊天內容不會被保存，離開房間後就消失。請友善發言 😊</div>
+  </div>
+</div>
+
+<button id="unlock" class="hidden">🔊 點這裡開啟聲音</button>
+<div id="audios" style="display:none"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
