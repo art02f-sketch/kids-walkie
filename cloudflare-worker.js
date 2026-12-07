@@ -1,4 +1,4 @@
-// Cloudflare Worker：發放短期 TURN 憑證給開黑對講機網頁
+// Cloudflare Worker：發放短期 TURN 憑證給世界進步小戰隊網頁
 // 需要在 Worker 的 Settings → Variables and Secrets 設定兩個 Secret：
 //   TURN_KEY_ID         = Cloudflare TURN 的 Turn Token ID
 //   TURN_KEY_API_TOKEN  = Cloudflare TURN 的 API Token

@@ -1,4 +1,4 @@
-// 開黑對講機 — 第一階段：房間、在線狀態、文字聊天、語音（一直開麥 / 按住說話）
+// 世界進步小戰隊 — 第一階段：房間、在線狀態、文字聊天、語音（一直開麥 / 按住說話）
 // 架構：Supabase Realtime（Broadcast + Presence）只負責轉送與牽線，不存任何資料；
 //       語音用 WebRTC 點對點（mesh），聲音不經過伺服器。
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
