@@ -12,7 +12,7 @@ export const CONFIG = {
   //    Metered：在後台建立 TURN 憑證後，複製「取得憑證的 API 網址」貼在這裡，
   //    格式類似 https://你的名稱.metered.live/api/v1/turn/credentials?apiKey=xxxx
   //    留空字串則只使用下方 ICE_SERVERS。
-  TURN_API_URL: '',
+  TURN_API_URL: 'https://kids-walkie-turn.art02f.workers.dev',
 
   //    也可以直接把 TURN 帳密貼在這個陣列裡
   ICE_SERVERS: [
